@@ -14,3 +14,7 @@ data/local/
 data/cache/
 .cache/
 web/dist/
+
+dist/
+test-results/
+playwright-report/

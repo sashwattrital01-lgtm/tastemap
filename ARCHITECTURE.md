@@ -89,3 +89,7 @@ Offline evaluation and live `POST /api/recommend` invoke the exact same `FittedM
 - `tests/test_evaluation_and_models.py`: Strict split separation, exact hand-checked Recall/NDCG/HitRate/Precision, MMR formula identity and monotonicity, offline/online consistency, cold seeds, duplicate-seed deduplication, byte-for-byte pipeline determinism.
 - `tests/test_api_and_privacy.py`: Clean-clone `benchmark_only` mode with network blocked, full local synthetic mode, corrupt artifact visible failures, privacy scanner assertions, real committed `artifacts/benchmark.json` validation against all 9,742 local MovieLens titles (when present) and trade-off monotonicity guard, plus real local full-mode smoke check (skipped in clean clones).
 - Lint & format gates: `uv run ruff check .` and `uv run ruff format --check .`.
+
+## Product runtime
+
+The production entry point serve.py mounts the Vite build after the API routes. The client cancels outdated requests, shows failures with a retry action and derives its downloadable tables from the response. Browser tests use a temporary loopback service. The container uses a separate Node build stage and runs the Python application as a non-root user.

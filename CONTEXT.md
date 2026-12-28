@@ -1,6 +1,6 @@
 # TasteMap
 
-Build a movie recommender from the official MovieLens 25M (or smaller official MovieLens if needed) with chronological holdout, popularity and item similarity baselines vs factorization, Recall/NDCG@K, coverage and cold-start audit. Allow selection of real movie seeds, algorithm, novelty/diversity and k with ranked evidence. GroupLens prohibits redistribution. Publish zero source records including titles, ratings and IDs. Provide a verified local bootstrap and a usable offline aggregate benchmark with algorithm comparison in a clean clone. Keep the full interactive recommender working with local data.
+Build a movie recommender from the official MovieLens 25M (or smaller official MovieLens if needed) with chronological holdout, popularity and item similarity baselines vs factorization, Recall/NDCG@K, coverage and cold-start audit. Allow selection of real movie seeds, algorithm, novelty/diversity and k with ranked evidence. The small MovieLens release permits research redistribution under the same terms. TasteMap chooses a stricter aggregate-only release. Publish zero source records including titles, ratings and IDs. Provide a verified local bootstrap and a usable offline aggregate benchmark with algorithm comparison in a clean clone. Keep the full interactive recommender working with local data.
 
 ## Ownership and acceptance
 
@@ -109,3 +109,7 @@ uv run tastemap verify                 # clean-clone benchmark-only mode
 ## Handoff
 
 Analytics core, verified real artifacts (`run_id = tm-4a4361f2b683`), local serving bundle (`9,742` catalog movies), typed FastAPI service (both `benchmark_only` and `full` modes), CLI, and offline tests are complete and verified on `feat/analytics`. Local raw cache and model bundle are left ready for lead verification and UI testing. UI, screenshots, CI, deployment, and publication remain owned by the lead.
+
+## Product handoff · December 2026
+
+The lead integrated the interactive client in web/ after independent checks of the analytical branch. Browser tests exercise the built client on desktop and phone against FastAPI. Use README.md for Docker, exports and startup. This supersedes preliminary notes assigning the interface to a future owner.

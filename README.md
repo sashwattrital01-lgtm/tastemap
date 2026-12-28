@@ -1,10 +1,84 @@
 # TasteMap
 
+[![Verify TasteMap](https://github.com/sashwattrital01-lgtm/tastemap/actions/workflows/ci.yml/badge.svg)](https://github.com/sashwattrital01-lgtm/tastemap/actions/workflows/ci.yml)
+
+**Does a personalized ranking recover more future favorites than a popularity list?** TasteMap compares three recommenders and shows the cost of favoring less familiar or more varied results.
+
+Under one global time cutoff, only **28 users** with relevant test ratings also appeared in training. Item similarity achieved **3.99% Recall@10**, close to popularity at **3.84%**. The uncertainty intervals overlap. Factorization reached more of the catalog, and its recall improved relative to the other methods under the separate per-user split. The choice of evaluation protocol changes the conclusion.
+
+![TasteMap desktop dashboard showing the default analysis](docs/desktop.png)
+
+[Phone layout](docs/phone.png) · [Methods and source contract](CONTEXT.md) · [Architecture](ARCHITECTURE.md)
+
+## Run the interactive dashboard
+
+Use Python 3.11, uv and Node.js 24 or newer. Run these commands from a terminal.
+
+```sh
+git clone https://github.com/sashwattrital01-lgtm/tastemap.git
+cd tastemap
+uv sync --frozen --python 3.11
+npm ci --ignore-scripts
+npm run build
+uv run --frozen uvicorn serve:app --host 127.0.0.1 --port 8000
+```
+
+Open [the dashboard](http://127.0.0.1:8000) or [the API reference](http://127.0.0.1:8000/docs). The dashboard and API share one origin. This is a local app with a public source repository. No hosted demo is configured.
+
+**Benchmark** works immediately from the aggregate results, including the cold-start audit and per-user sensitivity analysis. Export the chosen comparison or use **Re-ranking** to export a full top-ten weight sweep. Select a cell to compare it against the original ranking. Recall averages the fraction of relevant test movies found per user. NDCG discounts hits at later ranks.
+
+**Recommender** uses the local catalog. For this optional mode, review the [dataset terms](https://files.grouplens.org/datasets/movielens/ml-latest-small-README.html), stop the server and run the commands below in the native checkout.
+
+```sh
+uv run tastemap bootstrap
+uv run tastemap build
+uv run tastemap verify --strict-full
+uv run --frozen uvicorn serve:app --host 127.0.0.1 --port 8000
+```
+
+Select titles and change the algorithm, list size, novelty and genre diversity. Expand a recommendation for scoring evidence. The refitted local model is separate from the holdout scores. Keep local files out of Git. The Docker image and GitHub Actions use the aggregate benchmark only.
+
+### Docker
+
+```sh
+docker build -t tastemap .
+docker run --rm -p 127.0.0.1:8000:8000 tastemap
+```
+
+## Data flow
+
+```mermaid
+flowchart LR
+  M[Local MovieLens sample] --> T[Chronological holdouts]
+  T --> E[Rankers and user bootstrap]
+  E --> B[Aggregate benchmark in Git]
+  B --> A
+  M --> R[Local full-data refit]
+  R --> A
+  A[FastAPI] --> U[React and TypeScript]
+  U --> X[CSV and PDF]
+```
+
+## Verification
+
+After building the dashboard, run the offline analysis tests and the browser suite. The first Playwright install downloads Chromium.
+
+```sh
+uv run --frozen ruff check src tests serve.py
+uv run --frozen pytest -v
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions repeats the application checks and launches a separate Docker build to verify the production page, health endpoint and a real result.
+
+## Analytical service
+
 Analytical backend and FastAPI service for movie recommendation benchmarking (`popularity`, sparse shrunk-cosine `item_similarity`, and deterministic PureSVD `factorization`) backed by locally bootstrapped official MovieLens `ml-latest-small` data.
 
 **Zero-redistribution guarantee:** Git contains **no** MovieLens ratings, titles, source IDs, tags, links, or user histories. Clean clones include only the strictly aggregate offline benchmark (`artifacts/benchmark.json`) and run immediately in `benchmark_only` mode. Full interactive movie search and seed-based recommendation activate automatically after running the local bootstrap commands.
 
-## Quick start (Python 3.11 + `uv`)
+## API-only commands (Python 3.11 + `uv`)
 
 ### Clean-clone benchmark-only mode (no downloads)
 
@@ -68,16 +142,23 @@ Allowed `split` values: `global_chronological_strict` (primary, zero future leak
 GET /api/movies/genres
 GET /api/movies/search?q=example&genre=Drama&limit=20
 GET /api/movies/<movie_id>
-POST /api/recommend
-Content-Type: application/json
+```
 
-{
-  "seed_movie_ids": [1, 2],
-  "algorithm": "factorization",
-  "novelty": 0.25,
-  "diversity": 0.4,
-  "k": 10
-}
+This example takes one seed from the local catalog and prints the number of results.
+
+```python
+import json
+from urllib.request import Request, urlopen
+
+api = "http://127.0.0.1:8000/api"
+with urlopen(f"{api}/movies/search?limit=1") as response:
+    seed = json.load(response)["items"][0]["movie_id"]
+payload = {"seed_movie_ids": [seed], "algorithm": "factorization",
+           "novelty": 0.25, "diversity": 0.4, "k": 10}
+req = Request(f"{api}/recommend", data=json.dumps(payload).encode(),
+              headers={"Content-Type": "application/json"})
+with urlopen(req) as response:
+    print(len(json.load(response)["recommendations"]))
 ```
 
 `/api/recommend` rejects unknown keys (`extra="forbid"`), requires `1..20` seed IDs (duplicates deduplicated preserving order), `novelty` and `diversity` in `[0.0, 1.0]`, and `k` in `[1, 50]`. Unknown seed IDs return `404`. Cold seeds (zero positive ratings) are surfaced in `slate_summary.cold_seed_ids`; if all seeds are cold, the service falls back to popularity with `used_popularity_fallback: true`.
@@ -102,7 +183,7 @@ See [CONTEXT.md](CONTEXT.md) for full cohort details, limitations, and terms, an
 
 Data source: GroupLens Research MovieLens `ml-latest-small` (`https://grouplens.org/datasets/movielens/latest/`). Cite: Harper & Konstan (2015), *ACM TiiS* 5(4), `https://doi.org/10.1145/2827872`. Research and non-commercial use only; no implied endorsement by the University of Minnesota or GroupLens. TasteMap enforces a strict zero-redistribution policy for all source records.
 
-## Verification
+## Verification with local MovieLens data
 
 ```powershell
 uv run ruff check .
